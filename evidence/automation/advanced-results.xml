@@ -1,0 +1,625 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="10" time="90.721" timestamp="2026-12-29T20:57:18.859260+05:30" hostname="LAPTOP-8ORAKT96"><testcase classname="tests.automated.test_advanced" name="test_012_short_password" time="5.590" /><testcase classname="tests.automated.test_advanced" name="test_013_invalid_email" time="1.844"><failure message="selenium.common.exceptions.StaleElementReferenceException: Message: stale element reference: stale element not found&#10;  (Session info: MicrosoftEdge=159.0.4402.78); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#staleelementreferenceexception&#10;Stacktrace:&#10;Symbols not available. Dumping unresolved backtrace:&#10;&#09;(No symbol) [0x7ff633a338d5]&#10;&#09;(No symbol) [0x7ff63398f104]&#10;&#09;(No symbol) [0x7ff63446c3df]&#10;&#09;(No symbol) [0x7ff63374787d]&#10;[+25 more lines; full report in element text]">driver = &lt;selenium.webdriver.edge.webdriver.WebDriver (session="0259fdab2a28255493f010cbb4f20c6f")&gt;
+
+    def test_013_invalid_email(driver):
+        driver.get(BASE_URL + "/?page=register")
+    
+        driver.find_element(By.ID, "name").send_keys("QA User")
+        driver.find_element(By.ID, "email").send_keys("invalid-email")
+        driver.find_element(By.ID, "password").send_keys(PASSWORD)
+    
+        disable_browser_validation(driver, "email")
+    
+        click_button(driver, "Register")
+    
+&gt;       wait_for_text(driver, "Enter a valid email address.")
+
+tests\automated\test_advanced.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests\automated\test_expense_tracker.py:46: in wait_for_text
+    WebDriverWait(driver, 15).until(
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\support\wait.py:112: in until
+    value = method(self._driver)
+            ^^^^^^^^^^^^^^^^^^^^
+tests\automated\test_expense_tracker.py:49: in &lt;lambda&gt;
+    ).text
+      ^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webelement.py:108: in text
+    return self._execute(Command.GET_ELEMENT_TEXT)["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webelement.py:532: in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webdriver.py:569: in execute
+    self.error_handler.check_response(response)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;selenium.webdriver.remote.errorhandler.ErrorHandler object at 0x0000021A4C22D160&gt;
+response = {'status': 404, 'value': '{"value":{"error":"stale element reference","message":"stale element reference: stale elemen...33995d7a]\\n\\t(No symbol) [0x7ff6339874c8]\\n\\t(No symbol) [0x7fff9042dda7]\\n\\t(No symbol) [0x7fff91c1ee4c]\\n"}}'}
+
+    def check_response(self, response: dict[str, Any]) -&gt; None:
+        """Check that a JSON response from the WebDriver does not have an error.
+    
+        Args:
+            response: The JSON response from the WebDriver server as a dictionary
+                object.
+    
+        Raises:
+            WebDriverException: If the response contains an error message.
+        """
+        status = response.get("status", None)
+        if not status or status == ErrorCode.SUCCESS:
+            return
+        value = None
+        message = response.get("message", "")
+        screen: str = response.get("screen", "")
+        stacktrace = None
+        if isinstance(status, int):
+            value_json = response.get("value", None)
+            if value_json and isinstance(value_json, str):
+                try:
+                    value = json.loads(value_json)
+                    if isinstance(value, dict):
+                        if len(value) == 1:
+                            value = value["value"]
+                        status = value.get("error", None)
+                        if not status:
+                            status = value.get("status", ErrorCode.UNKNOWN_ERROR)
+                            message = value.get("value") or value.get("message")
+                            if not isinstance(message, str):
+                                value = message
+                                message = message.get("message") if isinstance(message, dict) else None
+                        else:
+                            message = value.get("message", None)
+                except ValueError:
+                    pass
+    
+        exception_class: type[WebDriverException]
+        e = ErrorCode()
+        error_codes = [item for item in dir(e) if not item.startswith("__")]
+        for error_code in error_codes:
+            error_info = getattr(ErrorCode, error_code)
+            if isinstance(error_info, list) and status in error_info:
+                exception_class = getattr(ExceptionMapping, error_code, WebDriverException)
+                break
+        else:
+            exception_class = WebDriverException
+    
+        if not value:
+            value = response.get("value")
+        if isinstance(value, str):
+            raise exception_class(value)
+        if isinstance(value, dict):
+            if message == "" and "message" in value:
+                message = value["message"]
+    
+            screen = None  # type: ignore[assignment]
+            if "screen" in value:
+                screen = value["screen"]
+    
+            stacktrace = None
+            st_value = value.get("stackTrace") or value.get("stacktrace")
+            if st_value:
+                if isinstance(st_value, str):
+                    stacktrace = st_value.split("\n")
+                else:
+                    stacktrace = []
+                    try:
+                        for frame in st_value:
+                            line = frame.get("lineNumber", "")
+                            file = frame.get("fileName", "&lt;anonymous&gt;")
+                            if line:
+                                file = f"{file}:{line}"
+                            meth = frame.get("methodName", "&lt;anonymous&gt;")
+                            if "className" in frame:
+                                meth = f"{frame['className']}.{meth}"
+                            msg = "    at %s (%s)"
+                            msg = msg % (meth, file)
+                            stacktrace.append(msg)
+                    except TypeError:
+                        pass
+        if exception_class == UnexpectedAlertPresentException:
+            alert_text = None
+            if isinstance(value, dict):
+                if "data" in value:
+                    alert_text = value["data"].get("text")
+                elif "alert" in value:
+                    alert_text = value["alert"].get("text")
+            raise exception_class(message, screen, stacktrace, alert_text)
+&gt;       raise exception_class(message, screen, stacktrace)
+E       selenium.common.exceptions.StaleElementReferenceException: Message: stale element reference: stale element not found
+E         (Session info: MicrosoftEdge=159.0.4402.78); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#staleelementreferenceexception
+E       Stacktrace:
+E       Symbols not available. Dumping unresolved backtrace:
+E       	(No symbol) [0x7ff633a338d5]
+E       	(No symbol) [0x7ff63398f104]
+E       	(No symbol) [0x7ff63446c3df]
+E       	(No symbol) [0x7ff63374787d]
+E       	(No symbol) [0x7ff633746a02]
+E       	(No symbol) [0x7ff633747ee1]
+E       	(No symbol) [0x7ff63373c40e]
+E       	(No symbol) [0x7ff63373ab19]
+E       	(No symbol) [0x7ff63373ddf5]
+E       	(No symbol) [0x7ff63373debf]
+E       	(No symbol) [0x7ff63377d5cc]
+E       	(No symbol) [0x7ff6337a23fa]
+E       	(No symbol) [0x7ff633777e4d]
+E       	(No symbol) [0x7ff633777d4a]
+E       	(No symbol) [0x7ff633777e4d]
+E       	(No symbol) [0x7ff6337be320]
+E       	(No symbol) [0x7ff63377768c]
+E       	(No symbol) [0x7ff63377686a]
+E       	(No symbol) [0x7ff6337774b3]
+E       	(No symbol) [0x7ff6338b372f]
+E       	(No symbol) [0x7ff6338becb2]
+E       	(No symbol) [0x7ff633acf075]
+E       	(No symbol) [0x7ff633ad4651]
+E       	(No symbol) [0x7ff63399ac90]
+E       	(No symbol) [0x7ff633995c54]
+E       	(No symbol) [0x7ff633995d7a]
+E       	(No symbol) [0x7ff6339874c8]
+E       	(No symbol) [0x7fff9042dda7]
+E       	(No symbol) [0x7fff91c1ee4c]
+
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\errorhandler.py:234: StaleElementReferenceException</failure></testcase><testcase classname="tests.automated.test_advanced" name="test_014_zero_amount" time="9.164"><failure message="selenium.common.exceptions.StaleElementReferenceException: Message: stale element reference: stale element not found&#10;  (Session info: MicrosoftEdge=159.0.4402.78); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#staleelementreferenceexception&#10;Stacktrace:&#10;Symbols not available. Dumping unresolved backtrace:&#10;&#09;(No symbol) [0x7ff633a338d5]&#10;&#09;(No symbol) [0x7ff63398f104]&#10;&#09;(No symbol) [0x7ff63446c3df]&#10;&#09;(No symbol) [0x7ff63374787d]&#10;[+25 more lines; full report in element text]">driver = &lt;selenium.webdriver.edge.webdriver.WebDriver (session="0259fdab2a28255493f010cbb4f20c6f")&gt;
+
+    def test_014_zero_amount(driver):
+&gt;       create_logged_in_user(driver)
+
+tests\automated\test_advanced.py:90: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests\automated\test_expense_tracker.py:90: in create_logged_in_user
+    wait_for_text(driver, "Dashboard")
+tests\automated\test_expense_tracker.py:46: in wait_for_text
+    WebDriverWait(driver, 15).until(
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\support\wait.py:112: in until
+    value = method(self._driver)
+            ^^^^^^^^^^^^^^^^^^^^
+tests\automated\test_expense_tracker.py:49: in &lt;lambda&gt;
+    ).text
+      ^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webelement.py:108: in text
+    return self._execute(Command.GET_ELEMENT_TEXT)["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webelement.py:532: in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webdriver.py:569: in execute
+    self.error_handler.check_response(response)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;selenium.webdriver.remote.errorhandler.ErrorHandler object at 0x0000021A4C22D160&gt;
+response = {'status': 404, 'value': '{"value":{"error":"stale element reference","message":"stale element reference: stale elemen...33995d7a]\\n\\t(No symbol) [0x7ff6339874c8]\\n\\t(No symbol) [0x7fff9042dda7]\\n\\t(No symbol) [0x7fff91c1ee4c]\\n"}}'}
+
+    def check_response(self, response: dict[str, Any]) -&gt; None:
+        """Check that a JSON response from the WebDriver does not have an error.
+    
+        Args:
+            response: The JSON response from the WebDriver server as a dictionary
+                object.
+    
+        Raises:
+            WebDriverException: If the response contains an error message.
+        """
+        status = response.get("status", None)
+        if not status or status == ErrorCode.SUCCESS:
+            return
+        value = None
+        message = response.get("message", "")
+        screen: str = response.get("screen", "")
+        stacktrace = None
+        if isinstance(status, int):
+            value_json = response.get("value", None)
+            if value_json and isinstance(value_json, str):
+                try:
+                    value = json.loads(value_json)
+                    if isinstance(value, dict):
+                        if len(value) == 1:
+                            value = value["value"]
+                        status = value.get("error", None)
+                        if not status:
+                            status = value.get("status", ErrorCode.UNKNOWN_ERROR)
+                            message = value.get("value") or value.get("message")
+                            if not isinstance(message, str):
+                                value = message
+                                message = message.get("message") if isinstance(message, dict) else None
+                        else:
+                            message = value.get("message", None)
+                except ValueError:
+                    pass
+    
+        exception_class: type[WebDriverException]
+        e = ErrorCode()
+        error_codes = [item for item in dir(e) if not item.startswith("__")]
+        for error_code in error_codes:
+            error_info = getattr(ErrorCode, error_code)
+            if isinstance(error_info, list) and status in error_info:
+                exception_class = getattr(ExceptionMapping, error_code, WebDriverException)
+                break
+        else:
+            exception_class = WebDriverException
+    
+        if not value:
+            value = response.get("value")
+        if isinstance(value, str):
+            raise exception_class(value)
+        if isinstance(value, dict):
+            if message == "" and "message" in value:
+                message = value["message"]
+    
+            screen = None  # type: ignore[assignment]
+            if "screen" in value:
+                screen = value["screen"]
+    
+            stacktrace = None
+            st_value = value.get("stackTrace") or value.get("stacktrace")
+            if st_value:
+                if isinstance(st_value, str):
+                    stacktrace = st_value.split("\n")
+                else:
+                    stacktrace = []
+                    try:
+                        for frame in st_value:
+                            line = frame.get("lineNumber", "")
+                            file = frame.get("fileName", "&lt;anonymous&gt;")
+                            if line:
+                                file = f"{file}:{line}"
+                            meth = frame.get("methodName", "&lt;anonymous&gt;")
+                            if "className" in frame:
+                                meth = f"{frame['className']}.{meth}"
+                            msg = "    at %s (%s)"
+                            msg = msg % (meth, file)
+                            stacktrace.append(msg)
+                    except TypeError:
+                        pass
+        if exception_class == UnexpectedAlertPresentException:
+            alert_text = None
+            if isinstance(value, dict):
+                if "data" in value:
+                    alert_text = value["data"].get("text")
+                elif "alert" in value:
+                    alert_text = value["alert"].get("text")
+            raise exception_class(message, screen, stacktrace, alert_text)
+&gt;       raise exception_class(message, screen, stacktrace)
+E       selenium.common.exceptions.StaleElementReferenceException: Message: stale element reference: stale element not found
+E         (Session info: MicrosoftEdge=159.0.4402.78); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#staleelementreferenceexception
+E       Stacktrace:
+E       Symbols not available. Dumping unresolved backtrace:
+E       	(No symbol) [0x7ff633a338d5]
+E       	(No symbol) [0x7ff63398f104]
+E       	(No symbol) [0x7ff63446c3df]
+E       	(No symbol) [0x7ff63374787d]
+E       	(No symbol) [0x7ff633746a02]
+E       	(No symbol) [0x7ff633747ee1]
+E       	(No symbol) [0x7ff63373c40e]
+E       	(No symbol) [0x7ff63373ab19]
+E       	(No symbol) [0x7ff63373ddf5]
+E       	(No symbol) [0x7ff63373debf]
+E       	(No symbol) [0x7ff63377d5cc]
+E       	(No symbol) [0x7ff6337a23fa]
+E       	(No symbol) [0x7ff633777e4d]
+E       	(No symbol) [0x7ff633777d4a]
+E       	(No symbol) [0x7ff633777e4d]
+E       	(No symbol) [0x7ff6337be320]
+E       	(No symbol) [0x7ff63377768c]
+E       	(No symbol) [0x7ff63377686a]
+E       	(No symbol) [0x7ff6337774b3]
+E       	(No symbol) [0x7ff6338b372f]
+E       	(No symbol) [0x7ff6338becb2]
+E       	(No symbol) [0x7ff633acf075]
+E       	(No symbol) [0x7ff633ad4651]
+E       	(No symbol) [0x7ff63399ac90]
+E       	(No symbol) [0x7ff633995c54]
+E       	(No symbol) [0x7ff633995d7a]
+E       	(No symbol) [0x7ff6339874c8]
+E       	(No symbol) [0x7fff9042dda7]
+E       	(No symbol) [0x7fff91c1ee4c]
+
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\errorhandler.py:234: StaleElementReferenceException</failure></testcase><testcase classname="tests.automated.test_advanced" name="test_015_negative_amount" time="8.855" /><testcase classname="tests.automated.test_advanced" name="test_016_minimum_amount" time="4.286"><failure message="selenium.common.exceptions.StaleElementReferenceException: Message: stale element reference: stale element not found&#10;  (Session info: MicrosoftEdge=159.0.4402.78); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#staleelementreferenceexception&#10;Stacktrace:&#10;Symbols not available. Dumping unresolved backtrace:&#10;&#09;(No symbol) [0x7ff633a338d5]&#10;&#09;(No symbol) [0x7ff63398f104]&#10;&#09;(No symbol) [0x7ff63446c3df]&#10;&#09;(No symbol) [0x7ff63374787d]&#10;[+25 more lines; full report in element text]">driver = &lt;selenium.webdriver.edge.webdriver.WebDriver (session="0259fdab2a28255493f010cbb4f20c6f")&gt;
+
+    def test_016_minimum_amount(driver):
+&gt;       create_logged_in_user(driver)
+
+tests\automated\test_advanced.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests\automated\test_expense_tracker.py:87: in create_logged_in_user
+    wait_for_text(driver, "Account created. Please sign in.")
+tests\automated\test_expense_tracker.py:46: in wait_for_text
+    WebDriverWait(driver, 15).until(
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\support\wait.py:112: in until
+    value = method(self._driver)
+            ^^^^^^^^^^^^^^^^^^^^
+tests\automated\test_expense_tracker.py:49: in &lt;lambda&gt;
+    ).text
+      ^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webelement.py:108: in text
+    return self._execute(Command.GET_ELEMENT_TEXT)["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webelement.py:532: in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webdriver.py:569: in execute
+    self.error_handler.check_response(response)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;selenium.webdriver.remote.errorhandler.ErrorHandler object at 0x0000021A4C22D160&gt;
+response = {'status': 404, 'value': '{"value":{"error":"stale element reference","message":"stale element reference: stale elemen...33995d7a]\\n\\t(No symbol) [0x7ff6339874c8]\\n\\t(No symbol) [0x7fff9042dda7]\\n\\t(No symbol) [0x7fff91c1ee4c]\\n"}}'}
+
+    def check_response(self, response: dict[str, Any]) -&gt; None:
+        """Check that a JSON response from the WebDriver does not have an error.
+    
+        Args:
+            response: The JSON response from the WebDriver server as a dictionary
+                object.
+    
+        Raises:
+            WebDriverException: If the response contains an error message.
+        """
+        status = response.get("status", None)
+        if not status or status == ErrorCode.SUCCESS:
+            return
+        value = None
+        message = response.get("message", "")
+        screen: str = response.get("screen", "")
+        stacktrace = None
+        if isinstance(status, int):
+            value_json = response.get("value", None)
+            if value_json and isinstance(value_json, str):
+                try:
+                    value = json.loads(value_json)
+                    if isinstance(value, dict):
+                        if len(value) == 1:
+                            value = value["value"]
+                        status = value.get("error", None)
+                        if not status:
+                            status = value.get("status", ErrorCode.UNKNOWN_ERROR)
+                            message = value.get("value") or value.get("message")
+                            if not isinstance(message, str):
+                                value = message
+                                message = message.get("message") if isinstance(message, dict) else None
+                        else:
+                            message = value.get("message", None)
+                except ValueError:
+                    pass
+    
+        exception_class: type[WebDriverException]
+        e = ErrorCode()
+        error_codes = [item for item in dir(e) if not item.startswith("__")]
+        for error_code in error_codes:
+            error_info = getattr(ErrorCode, error_code)
+            if isinstance(error_info, list) and status in error_info:
+                exception_class = getattr(ExceptionMapping, error_code, WebDriverException)
+                break
+        else:
+            exception_class = WebDriverException
+    
+        if not value:
+            value = response.get("value")
+        if isinstance(value, str):
+            raise exception_class(value)
+        if isinstance(value, dict):
+            if message == "" and "message" in value:
+                message = value["message"]
+    
+            screen = None  # type: ignore[assignment]
+            if "screen" in value:
+                screen = value["screen"]
+    
+            stacktrace = None
+            st_value = value.get("stackTrace") or value.get("stacktrace")
+            if st_value:
+                if isinstance(st_value, str):
+                    stacktrace = st_value.split("\n")
+                else:
+                    stacktrace = []
+                    try:
+                        for frame in st_value:
+                            line = frame.get("lineNumber", "")
+                            file = frame.get("fileName", "&lt;anonymous&gt;")
+                            if line:
+                                file = f"{file}:{line}"
+                            meth = frame.get("methodName", "&lt;anonymous&gt;")
+                            if "className" in frame:
+                                meth = f"{frame['className']}.{meth}"
+                            msg = "    at %s (%s)"
+                            msg = msg % (meth, file)
+                            stacktrace.append(msg)
+                    except TypeError:
+                        pass
+        if exception_class == UnexpectedAlertPresentException:
+            alert_text = None
+            if isinstance(value, dict):
+                if "data" in value:
+                    alert_text = value["data"].get("text")
+                elif "alert" in value:
+                    alert_text = value["alert"].get("text")
+            raise exception_class(message, screen, stacktrace, alert_text)
+&gt;       raise exception_class(message, screen, stacktrace)
+E       selenium.common.exceptions.StaleElementReferenceException: Message: stale element reference: stale element not found
+E         (Session info: MicrosoftEdge=159.0.4402.78); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#staleelementreferenceexception
+E       Stacktrace:
+E       Symbols not available. Dumping unresolved backtrace:
+E       	(No symbol) [0x7ff633a338d5]
+E       	(No symbol) [0x7ff63398f104]
+E       	(No symbol) [0x7ff63446c3df]
+E       	(No symbol) [0x7ff63374787d]
+E       	(No symbol) [0x7ff633746a02]
+E       	(No symbol) [0x7ff633747ee1]
+E       	(No symbol) [0x7ff63373c40e]
+E       	(No symbol) [0x7ff63373ab19]
+E       	(No symbol) [0x7ff63373ddf5]
+E       	(No symbol) [0x7ff63373debf]
+E       	(No symbol) [0x7ff63377d5cc]
+E       	(No symbol) [0x7ff6337a23fa]
+E       	(No symbol) [0x7ff633777e4d]
+E       	(No symbol) [0x7ff633777d4a]
+E       	(No symbol) [0x7ff633777e4d]
+E       	(No symbol) [0x7ff6337be320]
+E       	(No symbol) [0x7ff63377768c]
+E       	(No symbol) [0x7ff63377686a]
+E       	(No symbol) [0x7ff6337774b3]
+E       	(No symbol) [0x7ff6338b372f]
+E       	(No symbol) [0x7ff6338becb2]
+E       	(No symbol) [0x7ff633acf075]
+E       	(No symbol) [0x7ff633ad4651]
+E       	(No symbol) [0x7ff63399ac90]
+E       	(No symbol) [0x7ff633995c54]
+E       	(No symbol) [0x7ff633995d7a]
+E       	(No symbol) [0x7ff6339874c8]
+E       	(No symbol) [0x7fff9042dda7]
+E       	(No symbol) [0x7fff91c1ee4c]
+
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\errorhandler.py:234: StaleElementReferenceException</failure></testcase><testcase classname="tests.automated.test_advanced" name="test_017_decimal_precision" time="4.199"><failure message="selenium.common.exceptions.StaleElementReferenceException: Message: stale element reference: stale element not found&#10;  (Session info: MicrosoftEdge=159.0.4402.78); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#staleelementreferenceexception&#10;Stacktrace:&#10;Symbols not available. Dumping unresolved backtrace:&#10;&#09;(No symbol) [0x7ff633a338d5]&#10;&#09;(No symbol) [0x7ff63398f104]&#10;&#09;(No symbol) [0x7ff63446c3df]&#10;&#09;(No symbol) [0x7ff63374787d]&#10;[+25 more lines; full report in element text]">driver = &lt;selenium.webdriver.edge.webdriver.WebDriver (session="0259fdab2a28255493f010cbb4f20c6f")&gt;
+
+    def test_017_decimal_precision(driver):
+&gt;       create_logged_in_user(driver)
+
+tests\automated\test_advanced.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests\automated\test_expense_tracker.py:87: in create_logged_in_user
+    wait_for_text(driver, "Account created. Please sign in.")
+tests\automated\test_expense_tracker.py:46: in wait_for_text
+    WebDriverWait(driver, 15).until(
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\support\wait.py:112: in until
+    value = method(self._driver)
+            ^^^^^^^^^^^^^^^^^^^^
+tests\automated\test_expense_tracker.py:49: in &lt;lambda&gt;
+    ).text
+      ^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webelement.py:108: in text
+    return self._execute(Command.GET_ELEMENT_TEXT)["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webelement.py:532: in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\webdriver.py:569: in execute
+    self.error_handler.check_response(response)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;selenium.webdriver.remote.errorhandler.ErrorHandler object at 0x0000021A4C22D160&gt;
+response = {'status': 404, 'value': '{"value":{"error":"stale element reference","message":"stale element reference: stale elemen...33995d7a]\\n\\t(No symbol) [0x7ff6339874c8]\\n\\t(No symbol) [0x7fff9042dda7]\\n\\t(No symbol) [0x7fff91c1ee4c]\\n"}}'}
+
+    def check_response(self, response: dict[str, Any]) -&gt; None:
+        """Check that a JSON response from the WebDriver does not have an error.
+    
+        Args:
+            response: The JSON response from the WebDriver server as a dictionary
+                object.
+    
+        Raises:
+            WebDriverException: If the response contains an error message.
+        """
+        status = response.get("status", None)
+        if not status or status == ErrorCode.SUCCESS:
+            return
+        value = None
+        message = response.get("message", "")
+        screen: str = response.get("screen", "")
+        stacktrace = None
+        if isinstance(status, int):
+            value_json = response.get("value", None)
+            if value_json and isinstance(value_json, str):
+                try:
+                    value = json.loads(value_json)
+                    if isinstance(value, dict):
+                        if len(value) == 1:
+                            value = value["value"]
+                        status = value.get("error", None)
+                        if not status:
+                            status = value.get("status", ErrorCode.UNKNOWN_ERROR)
+                            message = value.get("value") or value.get("message")
+                            if not isinstance(message, str):
+                                value = message
+                                message = message.get("message") if isinstance(message, dict) else None
+                        else:
+                            message = value.get("message", None)
+                except ValueError:
+                    pass
+    
+        exception_class: type[WebDriverException]
+        e = ErrorCode()
+        error_codes = [item for item in dir(e) if not item.startswith("__")]
+        for error_code in error_codes:
+            error_info = getattr(ErrorCode, error_code)
+            if isinstance(error_info, list) and status in error_info:
+                exception_class = getattr(ExceptionMapping, error_code, WebDriverException)
+                break
+        else:
+            exception_class = WebDriverException
+    
+        if not value:
+            value = response.get("value")
+        if isinstance(value, str):
+            raise exception_class(value)
+        if isinstance(value, dict):
+            if message == "" and "message" in value:
+                message = value["message"]
+    
+            screen = None  # type: ignore[assignment]
+            if "screen" in value:
+                screen = value["screen"]
+    
+            stacktrace = None
+            st_value = value.get("stackTrace") or value.get("stacktrace")
+            if st_value:
+                if isinstance(st_value, str):
+                    stacktrace = st_value.split("\n")
+                else:
+                    stacktrace = []
+                    try:
+                        for frame in st_value:
+                            line = frame.get("lineNumber", "")
+                            file = frame.get("fileName", "&lt;anonymous&gt;")
+                            if line:
+                                file = f"{file}:{line}"
+                            meth = frame.get("methodName", "&lt;anonymous&gt;")
+                            if "className" in frame:
+                                meth = f"{frame['className']}.{meth}"
+                            msg = "    at %s (%s)"
+                            msg = msg % (meth, file)
+                            stacktrace.append(msg)
+                    except TypeError:
+                        pass
+        if exception_class == UnexpectedAlertPresentException:
+            alert_text = None
+            if isinstance(value, dict):
+                if "data" in value:
+                    alert_text = value["data"].get("text")
+                elif "alert" in value:
+                    alert_text = value["alert"].get("text")
+            raise exception_class(message, screen, stacktrace, alert_text)
+&gt;       raise exception_class(message, screen, stacktrace)
+E       selenium.common.exceptions.StaleElementReferenceException: Message: stale element reference: stale element not found
+E         (Session info: MicrosoftEdge=159.0.4402.78); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#staleelementreferenceexception
+E       Stacktrace:
+E       Symbols not available. Dumping unresolved backtrace:
+E       	(No symbol) [0x7ff633a338d5]
+E       	(No symbol) [0x7ff63398f104]
+E       	(No symbol) [0x7ff63446c3df]
+E       	(No symbol) [0x7ff63374787d]
+E       	(No symbol) [0x7ff633746a02]
+E       	(No symbol) [0x7ff633747ee1]
+E       	(No symbol) [0x7ff63373c40e]
+E       	(No symbol) [0x7ff63373ab19]
+E       	(No symbol) [0x7ff63373ddf5]
+E       	(No symbol) [0x7ff63373debf]
+E       	(No symbol) [0x7ff63377d5cc]
+E       	(No symbol) [0x7ff6337a23fa]
+E       	(No symbol) [0x7ff633777e4d]
+E       	(No symbol) [0x7ff633777d4a]
+E       	(No symbol) [0x7ff633777e4d]
+E       	(No symbol) [0x7ff6337be320]
+E       	(No symbol) [0x7ff63377768c]
+E       	(No symbol) [0x7ff63377686a]
+E       	(No symbol) [0x7ff6337774b3]
+E       	(No symbol) [0x7ff6338b372f]
+E       	(No symbol) [0x7ff6338becb2]
+E       	(No symbol) [0x7ff633acf075]
+E       	(No symbol) [0x7ff633ad4651]
+E       	(No symbol) [0x7ff63399ac90]
+E       	(No symbol) [0x7ff633995c54]
+E       	(No symbol) [0x7ff633995d7a]
+E       	(No symbol) [0x7ff6339874c8]
+E       	(No symbol) [0x7fff9042dda7]
+E       	(No symbol) [0x7fff91c1ee4c]
+
+C:\Users\LENOVO\AppData\Local\Programs\Python\Python314\Lib\site-packages\selenium\webdriver\remote\errorhandler.py:234: StaleElementReferenceException</failure></testcase><testcase classname="tests.automated.test_advanced" name="test_018_invalid_category" time="7.505" /><testcase classname="tests.automated.test_advanced" name="test_019_xss_protection" time="10.231" /><testcase classname="tests.automated.test_advanced" name="test_020_user_data_isolation" time="26.160" /><testcase classname="tests.automated.test_advanced" name="test_021_csrf_protection" time="11.927" /></testsuite></testsuites>
