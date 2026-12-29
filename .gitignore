@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+config/local.php
+node_modules/
+vendor/
+playwright-report/
+test-results/
+*.log
