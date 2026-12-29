@@ -7,3 +7,8 @@ vendor/
 playwright-report/
 test-results/
 *.log
+
+# Python-generated files
+.pytest_cache/
+__pycache__/
+*.pyc
